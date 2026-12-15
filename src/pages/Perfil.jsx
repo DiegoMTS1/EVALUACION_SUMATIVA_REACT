@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { obtenerAmigos, obtenerMiPerfil, obtenerSeguidores } from '../services/usuario'
 
+function iniciales(usuario) {
+  const inicialesUsuario = [usuario?.name, usuario?.lastName]
+    .map((nombre) => nombre?.trim()?.[0])
+    .filter(Boolean)
+    .join('')
+    .toUpperCase()
+  return inicialesUsuario || 'U'
+}
+
 function Perfil({ alExpirarSesion }) {
   const [perfil, setPerfil] = useState(null)
   const [estado, setEstado] = useState('cargando')
@@ -74,15 +83,9 @@ function Perfil({ alExpirarSesion }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <p className="text-sm font-semibold tracking-wide text-cft-naranja uppercase">
-          Cuenta
-        </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-cft-carbon">
           Mi perfil
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Consulta tus datos personales y actividad en la comunidad.
-        </p>
       </header>
 
       {estado === 'cargando' ? (
@@ -109,58 +112,45 @@ function Perfil({ alExpirarSesion }) {
       ) : (
         <>
           <section
-            aria-labelledby="datos-personales"
-            className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
+            aria-label="Resumen del perfil"
+            className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8"
           >
-            <h2
-              id="datos-personales"
-              className="text-lg font-bold text-cft-carbon"
-            >
-              Datos personales
-            </h2>
-            <dl className="mt-5 grid gap-5 sm:grid-cols-2">
-              {[
-                ['Nombre', perfil.name],
-                ['Apellido', perfil.lastName],
-                ['RUT', perfil.rut],
-                ['Correo electrónico', perfil.email],
-              ].map(([etiqueta, valor]) => (
-                <div key={etiqueta} className="min-w-0">
-                  <dt className="text-sm text-neutral-500">{etiqueta}</dt>
-                  <dd className="mt-1 break-words text-base font-medium text-cft-carbon">
-                    {valor || 'No disponible'}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section
-            aria-label="Actividad de seguimiento"
-            className="grid gap-4 sm:grid-cols-2"
-          >
-            {[
-              [
-                'Seguidores',
-                perfil.followersCount ?? perfil.followers?.length,
-              ],
-              [
-                'Siguiendo',
-                perfil.followingCount ?? perfil.following?.length,
-              ],
-            ].map(([etiqueta, lista]) => (
-              <article
-                key={etiqueta}
-                className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
-              >
-                <p className="text-sm font-medium text-neutral-500">
-                  {etiqueta}
-                </p>
-                <p className="mt-2 text-3xl font-bold text-cft-naranja">
-                  {typeof lista === 'number' ? lista : '—'}
-                </p>
-              </article>
-            ))}
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cft-naranja to-cft-coral text-lg font-bold text-white"
+                >
+                  {iniciales(perfil)}
+                </span>
+                <h2 className="truncate text-2xl font-bold tracking-tight text-cft-carbon">
+                  {`${perfil.name ?? ''} ${perfil.lastName ?? ''}`.trim() ||
+                    'Usuario'}
+                </h2>
+              </div>
+              <dl className="flex items-center gap-8 sm:gap-10">
+                {[
+                  [
+                    'Seguidores',
+                    perfil.followersCount ?? perfil.followers?.length,
+                  ],
+                  [
+                    'Siguiendo',
+                    perfil.followingCount ?? perfil.following?.length,
+                  ],
+                ].map(([etiqueta, cantidad]) => (
+                  <div
+                    key={etiqueta}
+                    className="flex flex-col-reverse text-center"
+                  >
+                    <dt className="text-sm text-neutral-500">{etiqueta}</dt>
+                    <dd className="text-xl font-bold text-cft-carbon">
+                      {typeof cantidad === 'number' ? cantidad : '—'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </section>
 
           <section
@@ -197,7 +187,7 @@ function Perfil({ alExpirarSesion }) {
                     >
                       {titulo}
                     </h2>
-                    <span className="rounded-full bg-cft-durazno/20 px-2.5 py-1 text-xs font-semibold text-cft-naranja">
+                    <span className="text-sm font-semibold text-neutral-500">
                       {typeof cantidad === 'number'
                         ? cantidad
                         : lista.usuarios.length}
@@ -226,21 +216,23 @@ function Perfil({ alExpirarSesion }) {
                     ) : (
                       <ul className="divide-y divide-neutral-100">
                         {lista.usuarios.map((usuario, indice) => {
-                          const iniciales = `${usuario.name?.[0] ?? ''}${
-                            usuario.lastName?.[0] ?? ''
-                          }`.toUpperCase()
+                          const nombreUsuario =
+                            `${usuario.name ?? ''} ${
+                              usuario.lastName ?? ''
+                            }`.trim() || 'Usuario'
                           return (
                             <li
                               key={usuario.id ?? `${usuario.name}-${indice}`}
                               className="flex items-center gap-3 px-3 py-2.5"
                             >
-                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cft-naranja to-cft-coral text-xs font-bold text-white">
-                                {iniciales || '?'}
+                              <span
+                                aria-hidden="true"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cft-naranja to-cft-coral text-xs font-bold text-white"
+                              >
+                                {iniciales(usuario)}
                               </span>
                               <span className="min-w-0 truncate text-sm font-medium text-cft-carbon">
-                                {`${usuario.name ?? ''} ${
-                                  usuario.lastName ?? ''
-                                }`.trim() || 'Usuario'}
+                                {nombreUsuario}
                               </span>
                             </li>
                           )
