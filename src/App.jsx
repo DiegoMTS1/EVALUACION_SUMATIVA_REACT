@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import Acceso from './pages/Acceso'
+import CampanaNotificaciones from './components/CampanaNotificaciones'
 import MiMural from './pages/MiMural'
 import MisCompaneros from './pages/MisCompaneros'
 import Mural from './pages/Mural'
+import Perfil from './pages/Perfil'
 import Publicaciones from './pages/Publicaciones'
+import Seguridad from './pages/Seguridad'
 import { conectarStream, desconectarStream } from './services/stream'
 
 const logoCft = `${import.meta.env.BASE_URL}logo_cft.svg`
@@ -27,6 +30,8 @@ function usuarioGuardado() {
 
 function App() {
   const [usuario, setUsuario] = useState(usuarioGuardado)
+  const [menuPerfilAbierto, setMenuPerfilAbierto] = useState(false)
+  const menuPerfilRef = useRef(null)
 
   // el canal de tiempo real vive mientras haya sesión: se abre al entrar
   // (o al recargar con sesión guardada) y se cierra al salir
@@ -36,17 +41,46 @@ function App() {
     return () => desconectarStream()
   }, [usuario])
 
+  useEffect(() => {
+    if (!menuPerfilAbierto) return
+
+    function cerrarAlHacerClickFuera(evento) {
+      if (!menuPerfilRef.current?.contains(evento.target)) {
+        setMenuPerfilAbierto(false)
+      }
+    }
+
+    function cerrarConEscape(evento) {
+      if (evento.key === 'Escape') setMenuPerfilAbierto(false)
+    }
+
+    document.addEventListener('pointerdown', cerrarAlHacerClickFuera)
+    document.addEventListener('keydown', cerrarConEscape)
+    return () => {
+      document.removeEventListener('pointerdown', cerrarAlHacerClickFuera)
+      document.removeEventListener('keydown', cerrarConEscape)
+    }
+  }, [menuPerfilAbierto])
+
   function entrar(datos) {
     localStorage.setItem('token', datos.token)
     localStorage.setItem('user', JSON.stringify(datos.user))
     setUsuario(datos.user)
   }
 
-  function salir() {
+  const salir = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setUsuario(null)
-  }
+  }, [])
+
+  const actualizarUsuario = useCallback((datosActualizados) => {
+    setUsuario((actual) => {
+      const siguiente = { ...actual, ...datosActualizados }
+      localStorage.setItem('user', JSON.stringify(siguiente))
+      return siguiente
+    })
+  }, [])
 
   // sin sesión no se puede ver nada de la app: solo la pantalla de acceso
   if (!usuario || !localStorage.getItem('token')) {
@@ -120,36 +154,71 @@ function App() {
             </div>
 
             <div className="order-2 ml-auto flex shrink-0 items-center gap-2 sm:order-3 sm:ml-0 sm:gap-3">
-              <span className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-cft-naranja to-cft-coral text-xs font-bold text-white">
-                  {usuario.name?.[0]?.toUpperCase() || 'U'}
-                </span>
-                <span className="hidden max-w-32 truncate text-sm font-medium text-cft-carbon sm:inline">
-                  {usuario.name} {usuario.lastName}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={salir}
-                aria-label="Cerrar sesión"
-                className="flex items-center gap-1.5 rounded-full border border-neutral-300 px-3.5 py-2 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-cft-carbon"
-              >
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.8}
-                  stroke="currentColor"
-                  aria-hidden="true"
+              <CampanaNotificaciones alExpirarSesion={salir} />
+              <div ref={menuPerfilRef} className="relative">
+                <button
+                  type="button"
+                  aria-label={`Menú de perfil de ${usuario.name || 'usuario'}`}
+                  aria-expanded={menuPerfilAbierto}
+                  aria-controls="menu-perfil"
+                  onClick={() =>
+                    setMenuPerfilAbierto((abierto) => !abierto)
+                  }
+                  className="flex items-center gap-2 rounded-full p-1.5 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cft-naranja"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"
-                  />
-                </svg>
-                Salir
-              </button>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-cft-naranja to-cft-coral text-xs font-bold text-white">
+                    {usuario.name?.[0]?.toUpperCase() || 'U'}
+                  </span>
+                  <span className="hidden max-w-32 truncate text-sm font-medium text-cft-carbon sm:inline">
+                    {usuario.name} {usuario.lastName}
+                  </span>
+                  <svg
+                    className="h-4 w-4 text-neutral-500"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={1.8}
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="m6 9 6 6 6-6"
+                    />
+                  </svg>
+                </button>
+
+                <div
+                  id="menu-perfil"
+                  hidden={!menuPerfilAbierto}
+                  className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg"
+                >
+                  <NavLink
+                    to="/perfil"
+                    onClick={() => setMenuPerfilAbierto(false)}
+                    className="block rounded-lg px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-cft-carbon"
+                  >
+                    Mi perfil
+                  </NavLink>
+                  <NavLink
+                    to="/seguridad"
+                    onClick={() => setMenuPerfilAbierto(false)}
+                    className="block rounded-lg px-3 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-cft-carbon"
+                  >
+                    Seguridad y privacidad
+                  </NavLink>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuPerfilAbierto(false)
+                      salir()
+                    }}
+                    className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-700 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    Cerrar sesión
+                  </button>
+                </div>
+              </div>
             </div>
           </nav>
         </header>
@@ -177,6 +246,19 @@ function App() {
             <Route
               path="/mis-companeros"
               element={<MisCompaneros alExpirarSesion={salir} />}
+            />
+            <Route
+              path="/perfil"
+              element={<Perfil alExpirarSesion={salir} />}
+            />
+            <Route
+              path="/seguridad"
+              element={
+                <Seguridad
+                  alExpirarSesion={salir}
+                  alActualizarPerfil={actualizarUsuario}
+                />
+              }
             />
             <Route
               path="/publicaciones"

@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL
+import { API_URL } from './api'
 
 // el canal de tiempo real cuelga de la misma base que la api rest:
 // http → ws y https → wss. el token va en la query porque el navegador
@@ -15,6 +15,7 @@ let conectadoAntes = false
 let temporizadorReconexion = null
 const oyentesMensaje = new Set()
 const oyentesReconexion = new Set()
+const oyentesNotificacion = new Set()
 // eventos de muros privados: un Set de oyentes por cada wallId
 const oyentesMuro = new Map()
 
@@ -45,6 +46,13 @@ function abrirSocket() {
     // el servidor exige responder a sus ping (~30s) o corta la conexión
     if (mensaje.type === 'ping') {
       socket.send(JSON.stringify({ type: 'pong' }))
+      return
+    }
+
+    if (mensaje.type === 'notification:new') {
+      oyentesNotificacion.forEach((aviso) =>
+        aviso(mensaje.notification ?? mensaje),
+      )
       return
     }
 
@@ -99,6 +107,11 @@ export function suscribirseMensajes(aviso) {
 export function suscribirseReconexion(aviso) {
   oyentesReconexion.add(aviso)
   return () => oyentesReconexion.delete(aviso)
+}
+
+export function suscribirseNotificaciones(aviso) {
+  oyentesNotificacion.add(aviso)
+  return () => oyentesNotificacion.delete(aviso)
 }
 
 // suscribe a los eventos de UN muro privado (los que traen ese wallId)

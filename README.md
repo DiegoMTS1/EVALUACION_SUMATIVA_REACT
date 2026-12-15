@@ -5,6 +5,9 @@ Frontend en React + Vite para la comunidad de la clase: registro de estudiantes 
 ## Funcionalidades
 
 - **Inicio** (`/`): página de bienvenida.
+- **Mi perfil** (`/#/perfil`): se abre desde el menú del nombre/avatar, arriba a la derecha. Permite consultar nombre, apellido, RUT, correo, contadores y listas de seguidores y seguidos.
+- **Seguridad y privacidad** (`/#/seguridad`): en el menú del nombre/avatar. Permite actualizar nombre, apellido y RUT (no el correo) y cambiar la contraseña verificando la actual.
+- **Notificaciones**: campana en la barra superior con avisos en tiempo real e historial, incluyendo quién comentó o reaccionó y en qué publicación. Requiere que el backend soporte las rutas `/notifications` y emita eventos `notification:new`.
 - **Mis compañeros** (`/#/mis-companeros`): lista los usuarios registrados (`GET /users`) con buscador por nombre, email o RUT.
 - **Registrarme** (`/#/registrarme`): formulario de registro (`POST /auth/register`); al registrarse guarda `token` y `user` en `localStorage`.
 
@@ -18,7 +21,7 @@ npm install
 
 ## Variables de entorno
 
-Crear un archivo `.env` en la raíz del proyecto:
+Opcionalmente, crea un archivo `.env` en la raíz para sobrescribir la URL de la API. Si no se define, se usa el backend del proyecto:
 
 ```env
 VITE_API_URL=https://backend-react-fcsl.onrender.com/api-backend

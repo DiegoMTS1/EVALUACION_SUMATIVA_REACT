@@ -1,5 +1,42 @@
 import { apiFetch } from './api'
 
+// GET /auth/me → devuelve los datos del usuario autenticado
+export async function obtenerMiPerfil() {
+  const datos = await apiFetch(
+    '/auth/me',
+    {},
+    'No se pudieron cargar los datos de tu perfil',
+  )
+  return datos.user
+}
+
+// PUT /auth/me → actualiza nombre, apellido o RUT del usuario autenticado
+export async function actualizarMiPerfil(cambios) {
+  const datos = await apiFetch(
+    '/auth/me',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cambios),
+    },
+    'No se pudieron guardar los cambios de tu perfil',
+  )
+  return datos.user
+}
+
+// PUT /auth/me/password → cambia la contraseña tras verificar la actual
+export async function cambiarMiContrasena({ currentPassword, newPassword }) {
+  return apiFetch(
+    '/auth/me/password',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    },
+    'No se pudo cambiar la contraseña',
+  )
+}
+
 // GET /users → devuelve la lista de usuarios registrados
 export async function obtenerUsuarios() {
   const datos = await apiFetch('/users', {}, 'No se pudieron obtener los usuarios')
@@ -27,6 +64,30 @@ export async function obtenerAmigos() {
     'No se pudieron obtener tus amigos',
   )
   return datos.following
+}
+
+// GET /users/me/followers → { followers } con quienes me siguen
+export async function obtenerSeguidores(idsSeguidores) {
+  try {
+    const datos = await apiFetch(
+      '/users/me/followers',
+      {},
+      'No se pudieron obtener tus seguidores',
+    )
+    return datos.followers
+  } catch (error) {
+    if (error.status !== 404 || !Array.isArray(idsSeguidores)) throw error
+
+    const ids = new Set(
+      idsSeguidores.map((seguidor) =>
+        seguidor && typeof seguidor === 'object' ? seguidor.id : seguidor,
+      ),
+    )
+    if (ids.size === 0) return []
+
+    const usuarios = await obtenerUsuarios()
+    return usuarios.filter((usuario) => ids.has(usuario.id))
+  }
 }
 
 // POST /users/:id/follow → { following: true, followersCount }

@@ -50,6 +50,8 @@ API lista en https://backend-react-fcsl.onrender.com/api-backend
 | POST | `/auth/register` | No | Registrar un usuario nuevo |
 | POST | `/auth/login` | No | Iniciar sesión y obtener token |
 | GET | `/auth/me` | Sí | Datos del usuario autenticado |
+| PUT | `/auth/me` | Sí | Actualizar nombre, apellido y RUT del usuario autenticado (email no editable) |
+| PUT | `/auth/me/password` | Sí | Cambiar contraseña verificando la actual |
 | GET | `/posts` | No | Listar todos los posts |
 | GET | `/posts/:id` | No | Post completo: autor, conteos, comentarios y reacciones |
 | POST | `/posts` | Sí | Crear un post |
@@ -66,6 +68,39 @@ API lista en https://backend-react-fcsl.onrender.com/api-backend
 | DELETE | `/comment-reactions/:id` | No | Quitar una reacción de un comentario |
 | GET | `/users` | No | Listar usuarios |
 | GET | `/users/:id` | No | Usuario con sus posts |
+| GET | `/users/me/following` | Sí | Listar usuarios que sigo |
+| GET | `/users/me/followers` | Sí | Listar usuarios que me siguen |
+
+El frontend usa `GET /users/me/followers` para mostrar los nombres. Si la
+versión desplegada aún no tiene esa ruta, resuelve los IDs de `followers`
+devueltos por `GET /auth/me` usando el directorio público `GET /users`.
+
+## Notificaciones (contrato consumido por el frontend)
+
+La campana consulta y actualiza las notificaciones autenticadas mediante:
+
+| Método | Ruta | Respuesta esperada |
+| --- | --- | --- |
+| GET | `/notifications?limit=20` | `{ notifications, unreadCount, nextCursor }` |
+| GET | `/notifications/unread-count` | `{ unreadCount }` |
+| PUT | `/notifications/:id/read` | `{ notification }` marcada como leída |
+| PUT | `/notifications/read-all` | `{ marked }` |
+
+Cada notificación debe incluir `id`, `type`, `read`, `createdAt` y `actor`
+(`name`, `lastName`). Según el tipo, debe incluir `post` (título y muro),
+`comment` (contenido) o `reaction`, para que la campana informe quién hizo
+qué y en qué contenido.
+
+El frontend muestra eventos `comment:on-post`, `reaction:on-post`,
+`reaction:on-comment` y `follow` recibidos en el WebSocket
+`notification:new`. También presenta `post:new` para indicar que alguien
+publicó en un muro; el backend debe generar y enviar esa notificación al dueño
+del muro para que el aviso se produzca.
+
+**Estado del backend desplegado:** durante la integración, las rutas
+`GET /notifications` y `GET /notifications/unread-count` respondieron `404`.
+La interfaz muestra el error recibido y permite reintentar; el servidor debe
+implementar estas rutas y emitir `notification:new` para activar las alertas.
 
 > **Reacciones y comentarios no piden token** (por ahora). Si quien
 > reacciona/comenta inició sesión, tu frontend envía `"userId": <id del usuario>`
@@ -182,12 +217,50 @@ Devuelve los datos del usuario dueño del token. **Requiere token.**
     "lastName": "Demo",
     "rut": "11.111.111-1",
     "email": "docente@cft.cl",
+    "followers": [],
+    "following": [],
     "createdAt": "2026-10-28T03:15:59.615Z"
   }
 }
 ```
 
+`followers` y `following` son listas asociadas al usuario autenticado; sus
+longitudes corresponden a los contadores de seguidores y seguidos.
+
 **Errores posibles:** 401 sin token o token expirado.
+
+### PUT `/auth/me`
+
+Actualiza los datos del usuario autenticado. `name`, `lastName` y `rut`
+son opcionales, pero se debe enviar al menos uno. El correo electrónico
+no es editable.
+
+**Body (JSON):**
+
+```json
+{ "name": "Ana María", "lastName": "Lopez Soto", "rut": "21.113.698-7" }
+```
+
+**Respuesta `200 OK`:** `{ "user": {...} }` con los datos actualizados.
+
+**Errores posibles:** 400 si el body es inválido o incluye `email`, 401
+sin token y 409 si el RUT ya está registrado.
+
+### PUT `/auth/me/password`
+
+Cambia la contraseña del usuario autenticado. Se debe enviar la contraseña
+actual para confirmar la identidad; la nueva debe tener al menos 6 caracteres.
+
+**Body (JSON):**
+
+```json
+{ "currentPassword": "123456", "newPassword": "nueva123" }
+```
+
+**Respuesta `200 OK`:** `{ "message": "Contraseña actualizada correctamente" }`.
+
+**Errores posibles:** 400 si falta la contraseña actual o la nueva tiene menos
+de 6 caracteres; 401 si no hay sesión o la contraseña actual no coincide.
 
 ---
 
