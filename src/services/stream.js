@@ -50,8 +50,15 @@ function abrirSocket() {
     }
 
     if (mensaje.type === 'notification:new') {
+      const notificacion =
+        mensaje.notification ??
+        mensaje.data?.notification ??
+        mensaje.data ??
+        mensaje.payload?.notification ??
+        mensaje.payload ??
+        mensaje
       oyentesNotificacion.forEach((aviso) =>
-        aviso(mensaje.notification ?? mensaje),
+        aviso(notificacion),
       )
       return
     }

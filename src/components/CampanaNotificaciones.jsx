@@ -15,6 +15,10 @@ function nombreActor(actor) {
 }
 
 function textoNotificacion(notificacion) {
+  const mensaje =
+    typeof notificacion.message === 'string' ? notificacion.message.trim() : ''
+  if (mensaje) return mensaje
+
   const reaccion = {
     like: '👍',
     love: '❤️',
@@ -369,12 +373,11 @@ function CampanaNotificaciones({ alExpirarSesion }) {
                           </strong>{' '}
                           {textoNotificacion(notificacion)}
                         </span>
-                        {notificacion.comment?.content &&
-                          notificacion.type === 'comment:on-post' && (
-                            <span className="mt-1 block truncate text-xs italic text-neutral-500">
-                              “{notificacion.comment.content}”
-                            </span>
-                          )}
+                        {notificacion.comment?.content && (
+                          <span className="mt-1 block truncate text-xs italic text-neutral-500">
+                            “{notificacion.comment.content}”
+                          </span>
+                        )}
                         <time className="mt-1 block text-xs text-neutral-400">
                           {fechaNotificacion(notificacion.createdAt)}
                         </time>
